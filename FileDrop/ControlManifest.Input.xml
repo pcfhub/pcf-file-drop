@@ -7,7 +7,7 @@
   -->
   <control namespace="PCFHub"
            constructor="FileDrop"
-           version="0.1.0"
+           version="0.1.1"
            display-name-key="FileDrop_Name"
            description-key="FileDrop_Desc"
            control-type="standard">

@@ -1,6 +1,6 @@
 {
   "name": "pcf-file-drop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Drop a file onto a form and keep it in the column.",
   "license": "MIT",
   "private": true,
