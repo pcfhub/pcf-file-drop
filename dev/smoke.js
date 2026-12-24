@@ -467,6 +467,33 @@ check(
 
 check('and writes nothing to the column', oversize.notifications() === 0);
 
+/*
+ * **A canvas app hands an unset whole number over as `0`, never `null`** — the
+ * formula Studio writes for it, and `Blank()` arrives the same way. Read as a
+ * limit it was 0 KB, and every file there is was "too large".
+ */
+for (const unset of [0, -1]) {
+    const zeroLimit = drop({ host: 'canvas', value: null, inputs: { maxSizeKb: unset } });
+
+    dropFile(zeroLimit, fileOf('small.png', 'image/png', 4 * 1024));
+
+    check(
+        `a maximum of ${unset} is unset, as a canvas app hands it over: a small file is taken`,
+        zeroLimit.find('.FileDrop-message').hidden === true,
+        zeroLimit.find('.FileDrop-message').textContent,
+    );
+}
+
+const zeroOversize = drop({ host: 'canvas', value: null, inputs: { maxSizeKb: 0 }, getString: (key) => (key === 'FileDrop_TooLarge' ? '{0} of {1}' : `resx:${key}`) });
+
+dropFile(zeroOversize, fileOf('huge.png', 'image/png', 600 * 1024));
+
+check(
+    'and the default of 512 KB still refuses a large one',
+    zeroOversize.find('.FileDrop-message').textContent === '600 of 512' && zeroOversize.notifications() === 0,
+    zeroOversize.find('.FileDrop-message').textContent,
+);
+
 const wrongType = drop({ value: null, inputs: { accept: 'image/*' } });
 
 dropFile(wrongType, fileOf('notes.txt', 'text/plain', 128));
@@ -630,6 +657,23 @@ async function fileChecks() {
         'a picked file is measured in KB, as the platform reports it',
         tooBig.notifications() === 0 && tooBig.find('.FileDrop-message').hidden === false,
         `${tooBig.notifications()} write(s)`,
+    );
+
+    const zeroPicked = drop({
+        host: 'canvas',
+        value: null,
+        inputs: { maxSizeKb: 0 },
+        pickFile: [{ fileName: 'small.png', fileSize: 4, mimeType: 'image/png', fileContent: 'QUJD' }],
+    });
+
+    zeroPicked.find('.FileDrop-browse').click();
+    await settle();
+
+    check(
+        'the picker is given the default limit too when a canvas app hands over 0, and its file is taken',
+        zeroPicked.notifications() === 1
+            && zeroPicked.tracked().some((call) => String(call).includes(`"maximumAllowedFileSize":${512 * 1024}`)),
+        `${zeroPicked.notifications()} write(s), ${zeroPicked.tracked().join(' ')}`,
     );
 
     /* ------------------------------------------------------------ reading */

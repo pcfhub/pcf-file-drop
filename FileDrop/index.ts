@@ -11,6 +11,17 @@ import { IInputs, IOutputs } from './generated/ManifestTypes';
 const DEFAULT_MAX_SIZE_KB = 512;
 
 /**
+ * The maker's limit, or the default where there is none.
+ *
+ * Unset is `null` on a form and **`0` in a canvas app**, which has no `null`
+ * for a number. Read as a limit, that 0 KB refused every file there is, so
+ * nothing below 1 is taken as one.
+ */
+function maxSizeFrom(raw: number | null | undefined): number {
+    return typeof raw === 'number' && raw > 0 ? raw : DEFAULT_MAX_SIZE_KB;
+}
+
+/**
  * A file kept in a text column, as a data URL.
  *
  * **Read the manifest before this file.** The one design decision worth
@@ -393,7 +404,7 @@ export class FileDrop implements ComponentFramework.StandardControl<IInputs, IOu
     private onBrowse = (): void => {
         const context = this.context;
         const accept = context.parameters.accept.raw ?? '';
-        const maxSizeKb = context.parameters.maxSizeKb.raw ?? DEFAULT_MAX_SIZE_KB;
+        const maxSizeKb = maxSizeFrom(context.parameters.maxSizeKb.raw);
 
         let picking: Promise<ComponentFramework.FileObject[]>;
 
@@ -504,7 +515,7 @@ export class FileDrop implements ComponentFramework.StandardControl<IInputs, IOu
     private accept(file: File): void {
         const context = this.context;
         const rule = context.parameters.accept.raw ?? '';
-        const maxSizeKb = context.parameters.maxSizeKb.raw ?? DEFAULT_MAX_SIZE_KB;
+        const maxSizeKb = maxSizeFrom(context.parameters.maxSizeKb.raw);
 
         if (!accepts(rule, file.name, file.type)) {
             this.refuse(context.resources.getString('FileDrop_Rejected'));
